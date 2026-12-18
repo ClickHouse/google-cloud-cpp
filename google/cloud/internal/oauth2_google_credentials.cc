@@ -138,6 +138,18 @@ StatusOr<std::unique_ptr<Credentials>> MaybeLoadCredsFromAdcPaths(
     std::error_code ec;
     auto adc_file_status = google::cloud::internal::status(path, ec);
     if (!google::cloud::internal::exists(adc_file_status)) return {nullptr};
+    // Nor does it mean that this process may look there. `status()` reports a
+    // path under a directory that the process is not allowed to search
+    // (`EACCES`) as `file_type::unknown`, which `exists()` counts as present,
+    // and loading the file then fails with "Cannot open credentials file".
+    // That is the state of a server that drops its privileges and keeps the
+    // `HOME` of the user that started it, e.g. `HOME=/root` in a container
+    // whose entrypoint switches to an unprivileged user. Such a process has no
+    // gcloud configuration, so go on to the next source of credentials, as for
+    // a file that does not exist.
+    if (adc_file_status.type() == google::cloud::internal::file_type::unknown) {
+      return {nullptr};
+    }
   }
 
   // If the path was specified, try to load that file; explicitly fail if it
