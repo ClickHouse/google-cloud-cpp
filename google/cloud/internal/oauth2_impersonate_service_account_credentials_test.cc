@@ -108,6 +108,18 @@ TEST(ParseImpersonatedServiceAccountCredentials, MalformedJsonFields) {
   }
 }
 
+TEST(ParseImpersonatedServiceAccountCredentials, MalformedDelegate) {
+  auto json = nlohmann::json::parse(kFullValidConfig);
+  // An array, as expected, with an element of an unexpected JSON type.
+  json["delegates"] =
+      nlohmann::json::array({"sa1@developer.gserviceaccount.com", 0});
+  auto actual = ParseImpersonatedServiceAccountCredentials(json.dump(), "");
+  EXPECT_THAT(actual, StatusIs(StatusCode::kInvalidArgument,
+                               AllOf(HasSubstr("Malformed"),
+                                     HasSubstr("delegates"),
+                                     HasSubstr("not a string"))));
+}
+
 class MockMinimalIamCredentialsRest : public MinimalIamCredentialsRest {
  public:
   MOCK_METHOD(StatusOr<google::cloud::AccessToken>, GenerateAccessToken,

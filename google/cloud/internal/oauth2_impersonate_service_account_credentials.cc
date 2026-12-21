@@ -102,6 +102,13 @@ ParseImpersonatedServiceAccountCredentials(std::string const& content,
           GCP_ERROR_INFO());
     }
     for (auto const& delegate : it->items()) {
+      if (!delegate.value().is_string()) {
+        return internal::InvalidArgumentError(
+            "Malformed `delegates` field has an element that is not a string "
+            "on data from " +
+                source,
+            GCP_ERROR_INFO());
+      }
       info.delegates.push_back(delegate.value().get<std::string>());
     }
   }
